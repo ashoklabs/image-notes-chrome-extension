@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Image Notes",
+  "version": "1.0",
+  "description": "Keep images and styled notes with checkboxes in the toolbar popup.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Image Notes"
+  }
+}

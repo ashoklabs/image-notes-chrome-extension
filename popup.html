@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --accent: #4f46e5; --line: #e2e5ea; --bg: #f3f4f8; --ink: #1f2330; }
+  * { box-sizing: border-box; }
+  body { width: 780px; margin: 0; padding: 10px; font: 14px/1.4 system-ui, sans-serif; color: var(--ink); background: #fff; }
+
+  .bar { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; padding: 6px; position: absolute; top: 8px; left: 0; right: 0; z-index: 10;
+         opacity: 0; pointer-events: none; transform: translateY(-6px); transition: opacity .15s, transform .15s;
+         box-shadow: 0 6px 18px #1f23302e; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+  #top { position: relative; height: 14px; margin-bottom: 4px; }
+  #top::after { content: ""; position: absolute; left: 50%; top: 4px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: #cfd3de; }
+  #top:hover .bar, #top:focus-within .bar { opacity: 1; pointer-events: auto; transform: none; }
+  button { font: inherit; color: inherit; cursor: pointer; padding: 4px 10px; border: 1px solid transparent;
+           border-radius: 6px; background: transparent; transition: background .12s; }
+  button:hover { background: #e3e5f1; }
+  button.on { background: #dcdcfb; border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #4338ca; }
+  select { font: inherit; padding: 3px 4px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  input[type=color] { width: 30px; height: 26px; padding: 1px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  .spacer { flex: 1; }
+
+  #canvas { position: relative; min-height: 160px; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 10px;
+            background: #fafbfd radial-gradient(#d5d9e2 1px, transparent 1px) 0 0 / 18px 18px; }
+  #canvas:empty::after { content: "Click + Note or + Image to start"; position: absolute; inset: 0; display: grid;
+                         place-items: center; color: #9aa1b2; pointer-events: none; }
+
+  #canvas.dark { background: #1b1e27 radial-gradient(#343846 1px, transparent 1px) 0 0 / 18px 18px; border-color: #2c303c; }
+  #canvas.dark:empty::after { color: #6b7185; }
+  #toast { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 20; background: #1f2330; color: #fff;
+           padding: 8px 14px; border-radius: 8px; box-shadow: 0 4px 14px #0004; }
+  #toast[hidden] { display: none; }
+  #toast button { color: #a5b4fc; font-weight: 600; padding: 0 4px; }
+  #canvas.locked .item { resize: none; }
+  #canvas.locked .grip { display: none; }
+  .item { position: absolute; background: #fff; border-radius: 10px; min-width: 90px; min-height: 60px;
+          box-shadow: 0 2px 8px #1f23301a; resize: both; overflow: hidden; display: flex; flex-direction: column; }
+  .grip { position: absolute; top: 0; left: 0; right: 0; height: 14px; z-index: 1; cursor: grab;
+          touch-action: none; }
+  .grip:active { cursor: grabbing; }
+  .grip b { position: absolute; right: 3px; top: 1px; width: 18px; height: 18px; line-height: 17px; text-align: center;
+            border-radius: 50%; cursor: pointer; color: #8a90a2; font-weight: 400; opacity: 0; transition: .12s; }
+  .item:hover .grip b { opacity: 1; }
+  .grip b:hover { background: #fde2e2; color: #c0262d; }
+  .item img { flex: 1; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
+  .calc { flex: 1; overflow: auto; padding: 18px 10px 8px; display: grid; gap: 4px; align-content: start; }
+  .calc label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+  .calc input { width: 90px; font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .calc .out { margin-top: 6px; padding: 8px; background: var(--bg); border-radius: 8px; font-size: 13px; }
+  .calc .out b.g { font-size: 13px; color: #15803d; }
+  .calc .out b { font-size: 18px; color: var(--accent); }
+  .cust { flex: 1; overflow: auto; padding: 18px 10px 8px; display: grid; gap: 4px; align-content: start; font-size: 13px; }
+  .cust label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cust input { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+  .cust label input { width: 100px; }
+  .cust .r { display: flex; gap: 4px; }
+  .cust .r input { flex: 1; }
+  .cust .r .nm { flex: 0 0 90px; }
+  .cust .res2 { display: grid; gap: 3px; margin-bottom: 4px; }
+  .cust h4 { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: #6b7185; }
+  .cust .res { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; background: var(--bg); border-radius: 6px; }
+  .cust .res b { color: var(--accent); }
+  .cust .res b.err { color: #c0262d; font-size: 12px; font-weight: 400; }
+  .cust button { justify-self: start; padding: 2px 8px; font-size: 12px; }
+  .cust button.x { color: #8a90a2; }
+  .cust button.edit, .cust button.done { margin-top: 4px; }
+  .note { flex: 1; overflow: auto; padding: 8px 10px; outline: none; }
+  .note input { margin-right: 6px; accent-color: var(--accent); width: 15px; height: 15px; vertical-align: -2px; }
+</style>
+</head>
+<body>
+  <div id="top">
+  <div class="bar">
+    <button id="addNote" class="primary" title="Add a text note">+ Note</button>
+    <button id="addImg" class="primary" title="Add images">+ Image</button>
+    <button id="addCalc" class="primary" title="Add lot-size calculator">+ Calc</button>
+    <button id="addCustom" class="primary" title="Build your own calculator">+ Custom</button>
+    <span class="sep"></span>
+    <button data-cmd="bold" title="Bold"><b>B</b></button>
+    <button data-cmd="italic" title="Italic"><i>I</i></button>
+    <button data-cmd="underline" title="Underline"><u>U</u></button>
+    <span class="sep"></span>
+    <select id="size" title="Text size">
+      <option value="">Size</option>
+      <option>10</option><option>12</option><option>14</option><option>16</option>
+      <option>20</option><option>24</option><option>32</option><option>48</option>
+    </select>
+    <input id="color" type="color" value="#1f2330" title="Text colour">
+    <span class="sep"></span>
+    <button id="check" title="Insert checkbox">☑ Checkbox</button>
+    <span class="spacer"></span>
+    <button id="lock" title="Lock / unlock layout">🔓</button>
+    <button id="export" title="Export backup (JSON)">⬇</button>
+    <button id="import" title="Import backup (JSON)">⬆</button>
+    <button id="dark" title="Dark / light canvas">🌙</button>
+    <button id="arrV" title="Stack everything vertically">↕</button>
+    <button id="arrH" title="Line everything up horizontally">↔</button>
+  </div>
+  </div>
+  <input id="backup" type="file" accept="application/json,.json" hidden>
+  <input id="file" type="file" accept="image/*" multiple hidden>
+  <div id="canvas"></div>
+  <div id="toast" hidden><span></span><button>Undo</button></div>
+  <script src="popup.js"></script>
+</body>
+</html>
